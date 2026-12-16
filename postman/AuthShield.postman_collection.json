@@ -1,0 +1,19 @@
+{
+  "info": { "name": "AuthShield API", "description": "Task 1 auth flow. Run in order; save accessToken from login/refresh responses into the collection variable. Cookie jar must be enabled for refresh/logout.", "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json" },
+  "variable": [{ "key": "baseUrl", "value": "http://localhost:4000" }, { "key": "email", "value": "student@example.com" }, { "key": "password", "value": "StrongPass123" }, { "key": "otp", "value": "123456" }, { "key": "accessToken", "value": "" }, { "key": "userId", "value": "" }],
+  "item": [
+    { "name": "Health", "request": { "method": "GET", "url": "{{baseUrl}}/health" } },
+    { "name": "Register", "request": { "method": "POST", "header": [{ "key": "Content-Type", "value": "application/json" }], "body": { "mode": "raw", "raw": "{\n  \"name\": \"Student\",\n  \"email\": \"{{email}}\",\n  \"password\": \"{{password}}\"\n}" }, "url": "{{baseUrl}}/api/auth/register" } },
+    { "name": "Verify email (replace otp with email code)", "request": { "method": "POST", "header": [{ "key": "Content-Type", "value": "application/json" }], "body": { "mode": "raw", "raw": "{\n  \"email\": \"{{email}}\",\n  \"otp\": \"{{otp}}\"\n}" }, "url": "{{baseUrl}}/api/auth/verify-email" } },
+    { "name": "Resend verification", "request": { "method": "POST", "header": [{ "key": "Content-Type", "value": "application/json" }], "body": { "mode": "raw", "raw": "{\n  \"email\": \"{{email}}\"\n}" }, "url": "{{baseUrl}}/api/auth/resend-verification" } },
+    { "name": "Login (stores accessToken and userId)", "event": [{ "listen": "test", "script": { "exec": ["if (pm.response.code === 200) {", "  const data = pm.response.json();", "  pm.collectionVariables.set('accessToken', data.accessToken);", "  pm.collectionVariables.set('userId', data.user.id);", "}"] } }], "request": { "method": "POST", "header": [{ "key": "Content-Type", "value": "application/json" }], "body": { "mode": "raw", "raw": "{\n  \"email\": \"{{email}}\",\n  \"password\": \"{{password}}\"\n}" }, "url": "{{baseUrl}}/api/auth/login" } },
+    { "name": "Current user", "request": { "method": "GET", "header": [{ "key": "Authorization", "value": "Bearer {{accessToken}}" }], "url": "{{baseUrl}}/api/users/me" } },
+    { "name": "Refresh token (uses cookie jar)", "event": [{ "listen": "test", "script": { "exec": ["if (pm.response.code === 200) pm.collectionVariables.set('accessToken', pm.response.json().accessToken);"] } }], "request": { "method": "POST", "url": "{{baseUrl}}/api/auth/refresh" } },
+    { "name": "Forgot password", "request": { "method": "POST", "header": [{ "key": "Content-Type", "value": "application/json" }], "body": { "mode": "raw", "raw": "{\n  \"email\": \"{{email}}\"\n}" }, "url": "{{baseUrl}}/api/auth/forgot-password" } },
+    { "name": "Reset password (use reset email code)", "request": { "method": "POST", "header": [{ "key": "Content-Type", "value": "application/json" }], "body": { "mode": "raw", "raw": "{\n  \"email\": \"{{email}}\",\n  \"otp\": \"{{otp}}\",\n  \"newPassword\": \"AnotherStrong123\"\n}" }, "url": "{{baseUrl}}/api/auth/reset-password" } },
+    { "name": "Change role to editor (admin only)", "request": { "method": "PATCH", "header": [{ "key": "Authorization", "value": "Bearer {{accessToken}}" }, { "key": "Content-Type", "value": "application/json" }], "body": { "mode": "raw", "raw": "{\n  \"role\": \"editor\"\n}" }, "url": "{{baseUrl}}/api/users/{{userId}}/role" } },
+    { "name": "Editor resource", "request": { "method": "GET", "header": [{ "key": "Authorization", "value": "Bearer {{accessToken}}" }], "url": "{{baseUrl}}/api/users/editor-content" } },
+    { "name": "List users (admin only)", "request": { "method": "GET", "header": [{ "key": "Authorization", "value": "Bearer {{accessToken}}" }], "url": "{{baseUrl}}/api/users" } },
+    { "name": "Logout", "request": { "method": "POST", "url": "{{baseUrl}}/api/auth/logout" } }
+  ]
+}
